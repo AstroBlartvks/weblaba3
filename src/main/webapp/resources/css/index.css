@@ -1,0 +1,80 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    background: white;
+    border-radius: 10px;
+    padding: 40px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    max-width: 600px;
+    width: 100%;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #667eea;
+}
+
+.header h1 {
+    color: #667eea;
+    margin: 0 0 10px 0;
+}
+
+.student-info {
+    margin: 15px 0;
+    color: #555;
+}
+
+.student-info p {
+    margin: 5px 0;
+    font-size: 16px;
+}
+
+.clock {
+    text-align: center;
+    margin: 30px 0;
+    padding: 20px;
+    background: #f5f5f5;
+    border-radius: 8px;
+}
+
+.clock h2 {
+    margin: 0 0 10px 0;
+    color: #667eea;
+}
+
+#currentTime {
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+}
+
+.link-container {
+    text-align: center;
+    margin-top: 30px;
+}
+
+.main-link {
+    display: inline-block;
+    padding: 15px 40px;
+    background: #667eea;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 18px;
+    transition: background 0.3s;
+}
+
+.main-link:hover {
+    background: #764ba2;
+}

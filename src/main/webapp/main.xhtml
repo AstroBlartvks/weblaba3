@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Point Area Checker - Main Application</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <h:outputStylesheet library="css" name="main.css"/>
+</h:head>
+
+<h:body>
+    <div class="main-container">
+        <div class="header">
+            <h1>Проверка попадания точки в область</h1>
+        </div>
+
+        <div class="content">
+            <div class="left-panel">
+                <h2>Координаты точки</h2>
+                <h:form id="pointForm">
+                    <h:inputHidden id="canvasX" value="#{pointValidatorBean.x}"/>
+                    <h:inputHidden id="canvasY" value="#{pointValidatorBean.y}"/>
+
+                    <p:remoteCommand name="submitCanvasClick"
+                                     action="#{pointValidatorBean.checkPoint()}"
+                                     process="@this canvasX canvasY rInput"
+                                     update="pointForm resultsTable"
+                                     ignoreAutoUpdate="true"
+                                     partialSubmit="true"
+                                     oncomplete="drawArea(parseFloat(document.getElementById('pointForm:rInput').value))"/>
+
+                    <div class="form-group">
+                        <label>X (выберите значение):</label>
+                        <h:selectOneRadio id="xRadio" value="#{pointValidatorBean.x}" required="true"
+                                         requiredMessage="Выберите значение X">
+                            <f:selectItem itemValue="-4" itemLabel="-4"/>
+                            <f:selectItem itemValue="-3" itemLabel="-3"/>
+                            <f:selectItem itemValue="-2" itemLabel="-2"/>
+                            <f:selectItem itemValue="-1" itemLabel="-1"/>
+                            <f:selectItem itemValue="0" itemLabel="0"/>
+                            <f:selectItem itemValue="1" itemLabel="1"/>
+                            <f:selectItem itemValue="2" itemLabel="2"/>
+                            <f:selectItem itemValue="3" itemLabel="3"/>
+                            <f:selectItem itemValue="4" itemLabel="4"/>
+                        </h:selectOneRadio>
+                        <p:message for="xRadio"/>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Y (введите от -5 до 5):</label>
+                        <p:inputText id="yInput" value="#{pointValidatorBean.y}" required="true"
+                                    requiredMessage="Введите значение Y">
+                            <f:validateDoubleRange minimum="-5" maximum="5"/>
+                        </p:inputText>
+                        <p:message for="yInput"/>
+                    </div>
+
+                    <div class="form-group">
+                        <label>R (радиус от 1 до 4): <span id="rDisplaySpan">#{pointValidatorBean.r}</span></label>
+                        <br/>
+                        <h:inputText type="hidden" id="rInput" value="#{pointValidatorBean.r}"
+                                     style="width: 60px; margin-bottom: 10px;"
+                                     maxlength="1">
+                            <f:validateDoubleRange minimum="1" maximum="4"/>
+                        </h:inputText>
+                        <h:message for="rInput" style="color:red; display:block; font-size:12px;"/>
+                        <p:slider for="rInput"
+                                  minValue="1" maxValue="4" step="0.25"
+                                  style="width: 300px; margin-top: 10px;">
+                            <p:ajax event="slideEnd"
+                                    process="@this"
+                                    update="@none"
+                                    oncomplete="updateRDisplaySpan(); drawArea(parseFloat(document.getElementById('pointForm:rInput').value));"/>
+                        </p:slider>
+                    </div>
+
+                    <div class="submit-button">
+                        <p:commandButton value="Проверить точку"
+                                        action="#{pointValidatorBean.checkPoint()}"
+                                        process="@form"
+                                        update="pointForm resultsTable"
+                                        oncomplete="drawArea(parseFloat(document.getElementById('pointForm:rInput').value))"/>
+                        <p:commandButton value="Очистить историю"
+                                        action="#{pointCheckBean.clearHistory()}"
+                                        process="@this"
+                                        update="resultsTable"
+                                        style="margin-left: 10px;"
+                                        oncomplete="drawArea(parseFloat(document.getElementById('pointForm:rInput').value))"/>
+                    </div>
+                </h:form>
+            </div>
+
+            <div class="right-panel">
+                <h2>Визуализация области</h2>
+                <div class="canvas-container">
+                    <canvas id="areaCanvas" width="400" height="400"
+                            onclick="handleCanvasClick(event)">
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>История проверок</h2>
+            <h:form id="resultsTable">
+                <p:dataTable value="#{pointCheckBean.pointHistory}" var="point"
+                            emptyMessage="Нет результатов для отображения"
+                            paginator="true" rows="10">
+                    <p:column headerText="X">
+                        <h:outputText value="#{point.x}"/>
+                    </p:column>
+                    <p:column headerText="Y">
+                        <h:outputText value="#{point.y}"/>
+                    </p:column>
+                    <p:column headerText="R">
+                        <h:outputText value="#{point.r}"/>
+                    </p:column>
+                    <p:column headerText="Результат">
+                        <h:outputText value="#{point.hit ? 'Попадание' : 'Промах'}"
+                                     styleClass="#{point.hit ? 'hit-true' : 'hit-false'}"/>
+                    </p:column>
+                    <p:column headerText="Время проверки">
+                        <h:outputText value="#{point.checkTime}">
+                            <f:convertDateTime pattern="dd.MM.yyyy HH:mm:ss"/>
+                        </h:outputText>
+                    </p:column>
+                </p:dataTable>
+            </h:form>
+        </div>
+
+        <div>
+            <h:form>
+                <h:commandLink action="index" styleClass="back-link">
+                    ← Вернуться на стартовую страницу
+                </h:commandLink>
+            </h:form>
+        </div>
+    </div>
+
+    <h:outputScript library="js" name="canvas.js"/>
+    <h:outputScript>
+        function updateRDisplaySpan() {
+            var rValue = document.getElementById('pointForm:rInput').value;
+            document.getElementById('rDisplaySpan').textContent = rValue;
+        }
+
+        window.onload = function() {
+            var r = <h:outputText value="#{pointValidatorBean.r}"/>;
+            drawArea(r);
+        };
+    </h:outputScript>
+</h:body>
+</html>

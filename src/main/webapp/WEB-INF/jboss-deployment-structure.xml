@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jboss-deployment-structure xmlns="urn:jboss:deployment-structure:1.3">
+    <deployment>
+        <!-- Исключаем проблемные системные классы из сканирования CDI -->
+        <exclude-subsystems>
+            <subsystem name="jaxrs" />
+            <subsystem name="webservices" />
+        </exclude-subsystems>
+
+        <!-- Отключаем CDI для системных классов -->
+        <exclusions>
+            <module name="javaee.api" />
+            <module name="javax.api" />
+            <module name="javax.servlet.api" />
+            <module name="javax.servlet.jsp.api" />
+        </exclusions>
+    </deployment>
+</jboss-deployment-structure>
