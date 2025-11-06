@@ -12,7 +12,8 @@ import jakarta.validation.groups.Default;
 import org.astro.db.DatabaseConnection;
 import org.astro.model.Point;
 import org.astro.validator.CanvasValidation;
-import org.astro.validator.ValidPointAreaValidator;
+import org.astro.validator.FormValidation;
+import org.astro.validator.PointInArea;
 
 import java.io.Serializable;
 import java.sql.*;
@@ -35,7 +36,6 @@ public class PointBean implements Serializable {
 
     private List<Point> pointHistory;
     private String sessionId;
-
     private Double canvasX;
     private Double canvasY;
 
@@ -44,18 +44,17 @@ public class PointBean implements Serializable {
         currentPoint = new Point();
         currentPoint.setR(1.0);
         pointHistory = new ArrayList<>();
-        sessionId = FacesContext.getCurrentInstance().getExternalContext().getSession(false).toString();
-        try {
-            loadPointsFromDatabase();
-        } catch (Exception e) {
-            System.err.println("Database not available, starting with empty history: " + e.getMessage());
-        }
+        sessionId = FacesContext.getCurrentInstance().getExternalContext().getSessionId(false);
+        loadPointsFromDatabase();
     }
 
     private void loadPointsFromDatabase() {
+        pointHistory.clear();
+
+        String sql = "SELECT id, x, y, r, hit, check_time, session_id FROM point_checks WHERE session_id = ? ORDER BY check_time DESC";
 
         try (Connection conn = dbConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement("SELECT id, x, y, r, hit, check_time FROM point_checks WHERE session_id = ? ORDER BY check_time DESC")) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, sessionId);
             ResultSet rs = stmt.executeQuery();
@@ -67,29 +66,40 @@ public class PointBean implements Serializable {
                 point.setY(rs.getDouble("y"));
                 point.setR(rs.getDouble("r"));
                 point.setHit(rs.getBoolean("hit"));
-                point.setCheckTime(new Date(rs.getTimestamp("check_time").getTime()));
-                point.setSessionId(sessionId);
+                point.setCheckTime(rs.getTimestamp("check_time"));
+                point.setSessionId(rs.getString("session_id"));
+
                 pointHistory.add(point);
             }
+
+            System.out.println("Loaded " + pointHistory.size() + " points from database for session: " + sessionId);
+
         } catch (SQLException e) {
             System.err.println("Error loading points from database: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
     public void checkPoint() {
         System.out.println("checkPoint called with X=" + currentPoint.getX() +
-                           ", Y=" + currentPoint.getY() +
-                           ", R=" + currentPoint.getR());
+                ", Y=" + currentPoint.getY() +
+                ", R=" + currentPoint.getR());
 
-        boolean hit = ValidPointAreaValidator.isPointInArea(
-            currentPoint.getX(),
-            currentPoint.getY(),
-            currentPoint.getR()
-        );
+        Set<ConstraintViolation<Point>> dataViolations = validator.validate(currentPoint, Default.class, FormValidation.class);
+        if (!dataViolations.isEmpty()) {
+            System.err.println("Data validation failed:");
+            for (ConstraintViolation<Point> violation : dataViolations) {
+                System.err.println("  - " + violation.getPropertyPath() + ": " + violation.getMessage());
+            }
+            return;
+        }
+
+        Set<ConstraintViolation<Point>> businessViolations = validator.validate(currentPoint, PointInArea.class);
+        boolean hit = businessViolations.isEmpty();
 
         System.out.println("Point hit result: " + hit);
-
         currentPoint.setHit(hit);
+
         currentPoint.setSessionId(sessionId);
         currentPoint.setCheckTime(new Date());
 
@@ -102,8 +112,8 @@ public class PointBean implements Serializable {
 
     public void checkPointFromCanvas() {
         System.out.println("checkPointFromCanvas called with canvasX=" + canvasX +
-                           ", canvasY=" + canvasY +
-                           ", R=" + currentPoint.getR());
+                ", canvasY=" + canvasY +
+                ", R=" + currentPoint.getR());
 
         if (canvasX == null || canvasY == null || currentPoint.getR() == null) {
             System.err.println("ERROR: Cannot check point from canvas - some values are null!");
@@ -115,21 +125,21 @@ public class PointBean implements Serializable {
         point.setY(canvasY);
         point.setR(currentPoint.getR());
 
-        Set<ConstraintViolation<Point>> violations = validator.validate(point, Default.class, CanvasValidation.class);
-
-        if (!violations.isEmpty()) {
-            System.err.println("Canvas point validation failed:");
-            for (ConstraintViolation<Point> violation : violations) {
+        Set<ConstraintViolation<Point>> dataViolations = validator.validate(point, Default.class, CanvasValidation.class);
+        if (!dataViolations.isEmpty()) {
+            System.err.println("Canvas data validation failed:");
+            for (ConstraintViolation<Point> violation : dataViolations) {
                 System.err.println("  - " + violation.getPropertyPath() + ": " + violation.getMessage());
             }
             return;
         }
 
-        boolean hit = ValidPointAreaValidator.isPointInArea(canvasX, canvasY, currentPoint.getR());
+        Set<ConstraintViolation<Point>> businessViolations = validator.validate(point, PointInArea.class);
+        boolean hit = businessViolations.isEmpty();
 
         System.out.println("Canvas point hit result: " + hit);
-
         point.setHit(hit);
+
         point.setSessionId(sessionId);
         point.setCheckTime(new Date());
 
@@ -143,26 +153,20 @@ public class PointBean implements Serializable {
         String sql = "INSERT INTO point_checks (x, y, r, hit, check_time, session_id) VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = dbConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setDouble(1, point.getX());
             stmt.setDouble(2, point.getY());
             stmt.setDouble(3, point.getR());
-            stmt.setBoolean(4, point.isHit());
+            stmt.setBoolean(4, point.isHit());  // Используем геттер, который вычисляет hit
             stmt.setTimestamp(5, new Timestamp(point.getCheckTime().getTime()));
             stmt.setString(6, point.getSessionId());
 
             stmt.executeUpdate();
-
-            ResultSet rs = stmt.getGeneratedKeys();
-            if (rs.next()) {
-                point.setId(rs.getLong(1));
-            }
-
-            pointHistory.add(0, point);
-
+            loadPointsFromDatabase();
         } catch (SQLException e) {
-            System.err.println("Error saving point to database: " + e.getMessage());
+            System.err.println("Error saving point: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -173,11 +177,13 @@ public class PointBean implements Serializable {
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, sessionId);
-            stmt.executeUpdate();
-            pointHistory.clear();
+            int deletedRows = stmt.executeUpdate();
+            System.out.println("Deleted " + deletedRows + " rows from history");
 
+            pointHistory.clear();
         } catch (SQLException e) {
             System.err.println("Error clearing history: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 

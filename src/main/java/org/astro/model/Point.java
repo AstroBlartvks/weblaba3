@@ -3,15 +3,13 @@ package org.astro.model;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import org.astro.validator.CanvasValidation;
-import org.astro.validator.FormValidation;
-import org.astro.validator.ValidPointArea;
-import org.astro.validator.ValidX;
+import org.astro.validator.*;
 
 import java.io.Serializable;
 import java.util.Date;
 
-@ValidPointArea
+@ValidPointArea(groups = {FormValidation.class, CanvasValidation.class})  // ✅ Валидация данных
+@PointInArea(groups = {FormValidation.class, CanvasValidation.class})     // ✅ Бизнес-логика попадания
 public class Point implements Serializable {
     private Long id;
 
@@ -47,6 +45,17 @@ public class Point implements Serializable {
         this.sessionId = sessionId;
     }
 
+    public boolean isHit() {
+        if (x != null && y != null && r != null) {
+            return PointInAreaValidator.isPointInArea(x, y, r);
+        }
+        return false;
+    }
+
+    public void setHit(boolean hit) {
+        this.hit = hit;
+    }
+
     public Long getId() {
         return id;
     }
@@ -77,14 +86,6 @@ public class Point implements Serializable {
 
     public void setR(Double r) {
         this.r = r;
-    }
-
-    public boolean isHit() {
-        return hit;
-    }
-
-    public void setHit(boolean hit) {
-        this.hit = hit;
     }
 
     public Date getCheckTime() {
