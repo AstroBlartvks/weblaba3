@@ -1,13 +1,36 @@
 package org.astro.model;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import org.astro.validator.CanvasValidation;
+import org.astro.validator.FormValidation;
+import org.astro.validator.ValidPointArea;
+import org.astro.validator.ValidX;
+
 import java.io.Serializable;
 import java.util.Date;
 
+@ValidPointArea
 public class Point implements Serializable {
     private Long id;
-    private double x;
-    private double y;
-    private double r;
+
+    @NotNull(message = "Координата X обязательна")
+    @ValidX(groups = FormValidation.class)
+    @DecimalMin(value = "-5.0", message = "X должен быть >= -5", groups = CanvasValidation.class)
+    @DecimalMax(value = "5.0", message = "X должен быть <= 5", groups = CanvasValidation.class)
+    private Double x;
+
+    @NotNull(message = "Координата Y обязательна")
+    @DecimalMin(value = "-5.0", message = "Y должен быть >= -5")
+    @DecimalMax(value = "5.0", message = "Y должен быть <= 5")
+    private Double y;
+
+    @NotNull(message = "Радиус R обязателен")
+    @DecimalMin(value = "1.0", message = "R должен быть >= 1")
+    @DecimalMax(value = "4.0", message = "R должен быть <= 4")
+    private Double r;
+
     private boolean hit;
     private Date checkTime;
     private String sessionId;
@@ -15,7 +38,7 @@ public class Point implements Serializable {
     public Point() {
     }
 
-    public Point(double x, double y, double r, boolean hit, Date checkTime, String sessionId) {
+    public Point(Double x, Double y, Double r, boolean hit, Date checkTime, String sessionId) {
         this.x = x;
         this.y = y;
         this.r = r;
@@ -32,27 +55,27 @@ public class Point implements Serializable {
         this.id = id;
     }
 
-    public double getX() {
+    public Double getX() {
         return x;
     }
 
-    public void setX(double x) {
+    public void setX(Double x) {
         this.x = x;
     }
 
-    public double getY() {
+    public Double getY() {
         return y;
     }
 
-    public void setY(double y) {
+    public void setY(Double y) {
         this.y = y;
     }
 
-    public double getR() {
+    public Double getR() {
         return r;
     }
 
-    public void setR(double r) {
+    public void setR(Double r) {
         this.r = r;
     }
 

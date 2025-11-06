@@ -13,9 +13,9 @@ import java.sql.SQLException;
 @Named
 @ApplicationScoped
 public class DatabaseConnection implements Serializable {
-    private static final String DB_URL = "jdbc:postgresql://db:5432/studs";
-    private static final String DB_USER = "user";
-    private static final String DB_PASSWORD = "password";
+    private static final String DB_URL = "jdbc:postgresql://postgres:5432/postgres";
+    private static final String DB_USER = "postgres";
+    private static final String DB_PASSWORD = "postgres";
 
     @PostConstruct
     public void init() {

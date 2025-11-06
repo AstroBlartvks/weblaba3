@@ -20,11 +20,11 @@
             <div class="left-panel">
                 <h2>Координаты точки</h2>
                 <h:form id="pointForm">
-                    <h:inputHidden id="canvasX" value="#{pointValidatorBean.x}"/>
-                    <h:inputHidden id="canvasY" value="#{pointValidatorBean.y}"/>
+                    <h:inputHidden id="canvasX" value="#{pointBean.canvasX}"/>
+                    <h:inputHidden id="canvasY" value="#{pointBean.canvasY}"/>
 
                     <p:remoteCommand name="submitCanvasClick"
-                                     action="#{pointValidatorBean.checkPoint()}"
+                                     action="#{pointBean.checkPointFromCanvas()}"
                                      process="@this canvasX canvasY rInput"
                                      update="pointForm resultsTable"
                                      ignoreAutoUpdate="true"
@@ -33,7 +33,7 @@
 
                     <div class="form-group">
                         <label>X (выберите значение):</label>
-                        <h:selectOneRadio id="xRadio" value="#{pointValidatorBean.x}" required="true"
+                        <h:selectOneRadio id="xRadio" value="#{pointBean.currentPoint.x}" required="true"
                                          requiredMessage="Выберите значение X">
                             <f:selectItem itemValue="-4" itemLabel="-4"/>
                             <f:selectItem itemValue="-3" itemLabel="-3"/>
@@ -50,7 +50,7 @@
 
                     <div class="form-group">
                         <label>Y (введите от -5 до 5):</label>
-                        <p:inputText id="yInput" value="#{pointValidatorBean.y}" required="true"
+                        <p:inputText id="yInput" value="#{pointBean.currentPoint.y}" required="true"
                                     requiredMessage="Введите значение Y">
                             <f:validateDoubleRange minimum="-5" maximum="5"/>
                         </p:inputText>
@@ -58,9 +58,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label>R (радиус от 1 до 4): <span id="rDisplaySpan">#{pointValidatorBean.r}</span></label>
+                        <label>R (радиус от 1 до 4): <span id="rDisplaySpan">#{pointBean.currentPoint.r}</span></label>
                         <br/>
-                        <h:inputText type="hidden" id="rInput" value="#{pointValidatorBean.r}"
+                        <h:inputText type="hidden" id="rInput" value="#{pointBean.currentPoint.r}"
                                      style="width: 60px; margin-bottom: 10px;"
                                      maxlength="1">
                             <f:validateDoubleRange minimum="1" maximum="4"/>
@@ -78,12 +78,12 @@
 
                     <div class="submit-button">
                         <p:commandButton value="Проверить точку"
-                                        action="#{pointValidatorBean.checkPoint()}"
+                                        action="#{pointBean.checkPoint()}"
                                         process="@form"
                                         update="pointForm resultsTable"
                                         oncomplete="drawArea(parseFloat(document.getElementById('pointForm:rInput').value))"/>
                         <p:commandButton value="Очистить историю"
-                                        action="#{pointCheckBean.clearHistory()}"
+                                        action="#{pointBean.clearHistory()}"
                                         process="@this"
                                         update="resultsTable"
                                         style="margin-left: 10px;"
@@ -105,7 +105,7 @@
         <div class="table-container">
             <h2>История проверок</h2>
             <h:form id="resultsTable">
-                <p:dataTable value="#{pointCheckBean.pointHistory}" var="point"
+                <p:dataTable value="#{pointBean.pointHistory}" var="point"
                             emptyMessage="Нет результатов для отображения"
                             paginator="true" rows="10">
                     <p:column headerText="X">
@@ -147,7 +147,7 @@
         }
 
         window.onload = function() {
-            var r = <h:outputText value="#{pointValidatorBean.r}"/>;
+            var r = <h:outputText value="#{pointBean.currentPoint.r}"/>;
             drawArea(r);
         };
     </h:outputScript>
